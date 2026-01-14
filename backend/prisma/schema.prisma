@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CONSULTANT
+  KNOWLEDGE_CHAMPION
+  GOVERNANCE
+}
+
+enum AssetStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+}
+
+enum AuditActionType {
+  UPLOAD
+  APPROVE
+  REJECT
+  UPDATE
+  DELETE
+}
+
+model User {
+  id        String           @id @default(cuid())
+  name      String
+  email     String           @unique
+  role      UserRole
+  assets    KnowledgeAsset[]
+  audits    AuditEntry[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model KnowledgeAsset {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  domain      String
+  fileUrl     String
+  status      AssetStatus   @default(PENDING)
+  isSensitive Boolean       @default(false)
+  ownerId     String
+  owner       User          @relation(fields: [ownerId], references: [id])
+  tagList     TagList?
+  audits      AuditEntry[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model TagList {
+  id      String   @id @default(cuid())
+  assetId String   @unique
+  asset   KnowledgeAsset @relation(fields: [assetId], references: [id])
+  tags    String[]
+}
+
+model AuditEntry {
+  id         String         @id @default(cuid())
+  assetId    String
+  userId     String
+  actionType AuditActionType
+  timestamp  DateTime       @default(now())
+  notes      String?
+  asset      KnowledgeAsset @relation(fields: [assetId], references: [id])
+  user       User           @relation(fields: [userId], references: [id])
+}
